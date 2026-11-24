@@ -1,4 +1,5 @@
 """MILESTONE 4 — current in tissue.  YOUR WORK, with the linear algebra provided.
+Authors: John Cannon, Ashli Gortman
 
 We solve  div(sigma grad V) = 0  on an (r, z) grid, which is legal because
 everything is symmetric about the catheter axis: nothing depends on the angle
@@ -102,10 +103,8 @@ def conductivity_map(grid, settings: AblationSettings = None):
     the condition is grid["Z"] < 0.0.
     [MATLAB] np.where is the vectorised ternary, like (cond).*a + (~cond).*b
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 4: conductivity_map")
+    s = settings or AblationSettings()
+    return np.where(grid["Z"] < 0.0, s.sigma_myocardium, s.sigma_blood)
 
 
 def electrode_mask(grid, settings: AblationSettings = None):
@@ -120,10 +119,9 @@ def electrode_mask(grid, settings: AblationSettings = None):
     is the biggest error in the whole milestone.  The refinement study measures
     it: the error falls only in proportion to the cell size, not its square.
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 4: electrode_mask")
+    s = settings or AblationSettings()
+    d = np.hypot(grid["R"], grid["Z"] - s.electrode_centre_z)
+    return d <= s.electrode_radius
 
 
 def far_boundary_mask(grid, settings: AblationSettings = None):
@@ -131,10 +129,8 @@ def far_boundary_mask(grid, settings: AblationSettings = None):
 
     One line: np.hypot(grid["R"], grid["Z"]) >= settings.domain_radius
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 4: far_boundary_mask")
+    s = settings or AblationSettings()
+    return np.hypot(grid["R"], grid["Z"]) >= s.domain_radius
 
 
 def harmonic_mean(sigma_a, sigma_b):
@@ -149,10 +145,7 @@ def harmonic_mean(sigma_a, sigma_b):
     with 0.5*(sa+sb) instead and report what changes — it is a two-character
     edit and it makes the point better than any argument.
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 4: harmonic_mean")
+    return 2.0 * sigma_a * sigma_b / (sigma_a + sigma_b)
 
 
 def face_conductances(sigma, grid):
@@ -176,10 +169,12 @@ def face_conductances(sigma, grid):
     SHAPES  g_r is (nr-1, nz) and g_z is (nr, nz-1).  One fewer face than cells
     in the direction you are crossing.
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 4: face_conductances")
+    h = grid["h"]
+    R = grid["R"]
+    r_face = 0.5 * (R[:-1, :] + R[1:, :])
+    g_r = harmonic_mean(sigma[:-1, :], sigma[1:, :]) * (2.0 * np.pi * r_face * h) / h
+    g_z = harmonic_mean(sigma[:, :-1], sigma[:, 1:]) * (2.0 * np.pi * R[:, :-1] * h) / h
+    return g_r, g_z
 
 
 def solve_potential(grid, sigma, settings: AblationSettings = None):
@@ -193,10 +188,13 @@ def solve_potential(grid, sigma, settings: AblationSettings = None):
         5. g_r, g_z = face_conductances(sigma, grid)
         6. return assemble_and_solve(grid, g_r, g_z, fixed, fixed_values)
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 4: solve_potential")
+    s = settings or AblationSettings()
+    elec = electrode_mask(grid, s)
+    far = far_boundary_mask(grid, s)
+    fixed = elec | far
+    fixed_values = np.where(elec, s.voltage, 0.0)
+    g_r, g_z = face_conductances(sigma, grid)
+    return assemble_and_solve(grid, g_r, g_z, fixed, fixed_values)
 
 
 def face_powers(v, sigma, grid):
@@ -212,10 +210,10 @@ def face_powers(v, sigma, grid):
         3. p_z = g_z * (v[:, :-1] - v[:, 1:])**2
         4. return p_r, p_z
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 4: face_powers")
+    g_r, g_z = face_conductances(sigma, grid)
+    p_r = g_r * (v[:-1, :] - v[1:, :]) ** 2
+    p_z = g_z * (v[:, :-1] - v[:, 1:]) ** 2
+    return p_r, p_z
 
 
 def power_density(v, sigma, grid, settings: AblationSettings = None):
@@ -233,10 +231,16 @@ def power_density(v, sigma, grid, settings: AblationSettings = None):
            out[electrode_mask(grid, settings)] = 0.0
         7. return out
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 4: power_density")
+    p_r, p_z = face_powers(v, sigma, grid)
+    cell = np.zeros_like(v)
+    cell[:-1, :] += 0.5 * p_r
+    cell[1:, :] += 0.5 * p_r
+    cell[:, :-1] += 0.5 * p_z
+    cell[:, 1:] += 0.5 * p_z
+    out = cell / grid["volume"]
+    if settings is not None:
+        out[electrode_mask(grid, settings)] = 0.0
+    return out
 
 
 def total_power(v, sigma, grid, region=None):
@@ -245,10 +249,11 @@ def total_power(v, sigma, grid, region=None):
     Multiply power_density by grid["volume"] and sum.  If region (a boolean
     table) is given, sum only those cells:  np.sum(p[region] * vol[region]).
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 4: total_power")
+    p = power_density(v, sigma, grid)
+    vol = grid["volume"]
+    if region is None:
+        return float(np.sum(p * vol))
+    return float(np.sum(p[region] * vol[region]))
 
 
 def electrode_current(v, sigma, grid, settings: AblationSettings = None):
@@ -260,19 +265,17 @@ def electrode_current(v, sigma, grid, settings: AblationSettings = None):
 
     Two lines, guarding against V0 = 0.
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 4: electrode_current")
+    s = settings or AblationSettings()
+    if s.voltage == 0.0:
+        return 0.0
+    return float(total_power(v, sigma, grid) / s.voltage)
 
 
 def impedance(v, sigma, grid, settings: AblationSettings = None):
     """Z = V0 / I, ohms.  One line.  This is the number electrophysiologists
     watch on the generator display."""
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 4: impedance")
+    s = settings or AblationSettings()
+    return float(s.voltage / electrode_current(v, sigma, grid, s))
 
 
 def power_fraction_myocardium(v, sigma, grid):
@@ -281,10 +284,9 @@ def power_fraction_myocardium(v, sigma, grid):
     RECIPE  power_density, then sum over cells with grid["Z"] < 0 and divide by
     the sum over all cells.
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 4: power_fraction_myocardium")
+    p_myo = total_power(v, sigma, grid, region=(grid["Z"] < 0.0))
+    p_tot = total_power(v, sigma, grid)
+    return float(p_myo / p_tot)
 
 
 def lesion_volume(v, sigma, grid, settings: AblationSettings = None):
@@ -300,10 +302,10 @@ def lesion_volume(v, sigma, grid, settings: AblationSettings = None):
     one.  A real answer needs the bioheat equation, perfusion and a thermal
     dose integral.  Say so in the report; marks are given for it.
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 4: lesion_volume")
+    s = settings or AblationSettings()
+    p = power_density(v, sigma, grid, s)
+    hot = (p > s.lesion_threshold) & (grid["Z"] < 0.0) & (~electrode_mask(grid, s))
+    return float(np.sum(grid["volume"][hot]))
 
 
 def analytic_resistance(settings: AblationSettings = None, straddling=True):
@@ -320,10 +322,11 @@ def analytic_resistance(settings: AblationSettings = None, straddling=True):
     With straddling=False the sphere sits wholly in blood and the 2 pi becomes
     4 pi with a single sigma.  Three lines.
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 4: analytic_resistance")
+    s = settings or AblationSettings()
+    geom = 1.0 / s.electrode_radius - 1.0 / s.domain_radius
+    if straddling:
+        return float(geom / (2.0 * np.pi * (s.sigma_myocardium + s.sigma_blood)))
+    return float(geom / (4.0 * np.pi * s.sigma_blood))
 
 
 def solve(settings: AblationSettings = None):
@@ -335,7 +338,17 @@ def solve(settings: AblationSettings = None):
          "fraction_myocardium": ..., "lesion_volume": ...}
     using the functions above.  About 8 lines, no new physics.
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 4: solve")
+    s = settings or AblationSettings()
+    grid = build_grid(s)
+    sigma = conductivity_map(grid, s)
+    v = solve_potential(grid, sigma, s)
+    return {
+        "grid": grid,
+        "sigma": sigma,
+        "v": v,
+        "impedance": impedance(v, sigma, grid, s),
+        "current": electrode_current(v, sigma, grid, s),
+        "power": total_power(v, sigma, grid),
+        "fraction_myocardium": power_fraction_myocardium(v, sigma, grid),
+        "lesion_volume": lesion_volume(v, sigma, grid, s),
+    }
