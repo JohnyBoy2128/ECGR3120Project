@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Design Recommendation — Magnetically Steered Cardiac Ablation</title>
+<style>
+  @page {
+    size: letter;
+    margin: 0.55in 0.65in;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+    color: #1f2937;
+    line-height: 1.42;
+    font-size: 9.8pt;
+    max-width: 8.5in;
+    margin: 0 auto;
+    padding: 0.25in;
+  }
+  .header {
+    border-bottom: 2.5px solid #0f2b46;
+    padding-bottom: 6px;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: 16pt;
+    color: #0f2b46;
+    margin: 0 0 4px 0;
+  }
+  .meta {
+    font-size: 9pt;
+    color: #475569;
+    margin: 0;
+  }
+  .rec-box {
+    background: #eff6ff;
+    border-left: 5px solid #1d4ed8;
+    padding: 10px 14px;
+    margin: 10px 0 12px 0;
+  }
+  .rec-box strong {
+    color: #0f2b46;
+  }
+  h2 {
+    font-size: 11.2pt;
+    color: #0f2b46;
+    margin: 12px 0 5px 0;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 2px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 10px 0;
+    font-size: 8.9pt;
+  }
+  th, td {
+    border: 1px solid #cbd5e1;
+    padding: 5px 6px;
+    text-align: left;
+  }
+  th {
+    background: #0f2b46;
+    color: #ffffff;
+  }
+  tr.highlight {
+    background: #eff6ff;
+    font-weight: 600;
+  }
+  ul {
+    margin: 4px 0 8px 18px;
+    padding: 0;
+  }
+  li {
+    margin-bottom: 3px;
+  }
+  p {
+    margin: 5px 0;
+  }
+  @media print {
+    body { padding: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>One-Page Design Recommendation: Navigation Coil Operating Point</h1>
+  <p class="meta"><strong>To:</strong> Systems &amp; Mechanical Engineering Team &nbsp;|&nbsp; <strong>From:</strong> John Cannon &amp; Ashli Gortman &nbsp;|&nbsp; <strong>Course:</strong> ECE Electromagnetic Fields &amp; Waves (Fall 2026)</p>
+</div>
+
+<div class="rec-box">
+  <strong>Primary Recommendation:</strong> Operate the baseline Helmholtz coil pair (<em>a</em> = <em>d</em> = 350 mm, <em>N</em> = 155 turns/coil, <em>A</em> = 162 mm<sup>2</sup>) at <strong>100 mT</strong> (251.1 A per turn) with active forced cooling and a structural frame rated for &ge;2.2 kN axial preload. This is the lowest-cost field that guarantees our minimum target lesion proxy of <strong>&ge;300 mm<sup>3</sup></strong> out to the steepest <strong>75&deg;</strong> steering command <em>even at the lower bound of the Milestone 4 discretization error bar</em> (<strong>323.5 &plusmn; 16.8 mm<sup>3</sup></strong>, lower bound <strong>306.7 mm<sup>3</sup></strong>).
+</div>
+
+<h2>1. Quantitative Comparison (Steepest 75&deg; Command, Baseline Catheter)</h2>
+<p>All performance figures below are computed from our validated M1–M5 solver (29/29 tests passing) with the Milestone 4 first-order grid-refinement error bar (<strong>&plusmn;5.2%</strong> on lesion volume at 12 cells/radius; &plusmn;3.9% on impedance) carried through.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Field |<strong>B</strong>|</th>
+      <th>Seating Depth</th>
+      <th>Myocardium Power</th>
+      <th>75&deg; Lesion Proxy &plusmn; 5.2% (mm<sup>3</sup>)</th>
+      <th>Meets &ge;300 mm<sup>3</sup> Lower Bound?</th>
+      <th>Power (1 Coil / Pair)</th>
+      <th>Mounting Force</th>
+      <th>Req. <em>h</em> (&Delta;T &le; 40 K)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>40 mT</td><td>0.27 mm</td><td>23.2%</td><td>257.0 &plusmn; 13.4 (243.6–270.4)</td><td>No</td><td>0.37 / 0.73 kW</td><td>174 N</td><td>6.6 W/(m<sup>2</sup>&middot;K)</td></tr>
+    <tr><td>80 mT</td><td>0.88 mm</td><td>29.9%</td><td>310.5 &plusmn; 16.1 (294.4–326.6)</td><td>Marginal (294.4)</td><td>1.46 / 2.93 kW</td><td>697 N</td><td>26.2 W/(m<sup>2</sup>&middot;K)</td></tr>
+    <tr class="highlight"><td>100 mT</td><td>1.05 mm</td><td>31.8%</td><td>323.5 &plusmn; 16.8 (306.7–340.3)</td><td>Yes (306.7)</td><td>2.29 / 4.58 kW</td><td>1,088 N</td><td>41.1 W/(m<sup>2</sup>&middot;K)</td></tr>
+    <tr><td>160 mT</td><td>1.32 mm</td><td>34.8%</td><td>343.1 &plusmn; 17.8 (325.3–360.9)</td><td>Yes (325.3)</td><td>5.86 / 11.71 kW</td><td>2,786 N</td><td>105.1 W/(m<sup>2</sup>&middot;K)</td></tr>
+  </tbody>
+</table>
+
+<h2>2. Why 100 mT Beats Both 80 mT and 160 mT</h2>
+<ul>
+  <li><strong>40 mT is clinically inadequate:</strong> High angular error (51.6&deg;) reduces tip seating to 0.27 mm, dumping 76.8% of RF power into the blood pool and collapsing the lesion by 30% (to 257 mm<sup>3</sup>).</li>
+  <li><strong>80 mT sits inside the error bar:</strong> While its nominal 75&deg; lesion is 310.5 mm<sup>3</sup>, its &minus;5.2% discretization lower bound drops to 294.4 mm<sup>3</sup>, leaving zero margin for tissue or contact variability.</li>
+  <li><strong>100 mT hits the knee of the cost–benefit curve:</strong> It secures a 306.7 mm<sup>3</sup> conservative floor at <strong>2.29 kW/coil</strong> (<strong>4.58 kW</strong> total) and <strong>1,088 N</strong> attraction, with conductor current density <strong>1.55 A/mm<sup>2</sup></strong>—well under the ~4 A/mm<sup>2</sup> cooled-copper limit.</li>
+  <li><strong>160 mT suffers severe diminishing returns:</strong> Pushing from 100 mT to 160 mT adds only +19.6 mm<sup>3</sup> (+6%, roughly equal to the &plusmn;17 mm<sup>3</sup> numerical error bar) while escalating total power 2.56&times; to <strong>11.71 kW</strong> and axial load to <strong>2,786 N</strong>.</li>
+</ul>
+
+<h2>3. Mechanical, Thermal, and Catheter-Side Recommendations</h2>
+<ul>
+  <li><strong>Active Thermal Management:</strong> Free convection (<em>h</em> = 4 W/(m<sup>2</sup>&middot;K)) causes a &gt;410 K rise at 100 mT. Use forced-air or chilled-water cooling providing <strong><em>h</em> &ge; 41 W/(m<sup>2</sup>&middot;K)</strong> over the 1.394 m<sup>2</sup> winding surface to hold &Delta;<em>T</em> &le; 40 K.</li>
+  <li><strong>Structural Gantry:</strong> Design the coil mount for a <strong>1,088 N</strong> continuous attractive load (<strong>&ge;2.2 kN</strong> with a 2&times; safety factor) and stiff enough to preserve the 350 mm Helmholtz spacing (&lt;1 mm axial deflection).</li>
+  <li><strong>High-Leverage Catheter Upgrade:</strong> If catheter redesign is permitted, halving distal shaft stiffness from <em>k</em> = 1.0 to <strong>0.5 mN&middot;m/rad</strong> achieves 160 mT steering authority (40.2&deg; on a 60&deg; command) at the <strong>80 mT</strong> baseline field—cutting coil power by 36% (to 2.93 kW pair) and mounting force by 36% (to 697 N).</li>
+</ul>
+
+<h2>4. Key Scope Caveats</h2>
+<p>
+  These numbers rely on a quasi-static 500 kHz conduction model (&sigma; &gg; &omega;&epsilon;), an iso-power lesion proxy (1.2 &times; 10<sup>6</sup> W/m<sup>3</sup>) rather than a perfused bioheat thermal-dose model, nominal isotropic tissue conductivities, a geometric seating-depth assumption, and thin-filament coils. Before prototyping, validate thermal lesion depth with a coupled Pennes bioheat solver and replace the kinematic seating law with an experimental contact-force curve.
+</p>
+
+</body>
+</html>
