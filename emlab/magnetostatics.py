@@ -1,4 +1,5 @@
 """MILESTONE 1 — the navigation field.  YOUR WORK.
+Authors: John Cannon, Ashli Gortman
 
 Work through emlab/warmup.py and scripts/m0_warmup.py before starting here.
 Two of the functions below are the warm-up example again, with a circle in
@@ -44,10 +45,14 @@ def loop_segments(radius, centre_z=0.0, n_seg=400):
     CHECK  the returned arrays must have n_seg rows, and the segment vectors
     must sum to (almost) zero because the loop closes on itself.
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 1: loop_segments")
+    phi = np.linspace(0.0, 2.0 * np.pi, n_seg + 1)
+    x = radius * np.cos(phi)
+    y = radius * np.sin(phi)
+    z = np.full_like(phi, centre_z, dtype=float)
+    nodes = np.stack([x, y, z], axis=1)
+    seg_vec = nodes[1:] - nodes[:-1]
+    seg_mid = 0.5 * (nodes[1:] + nodes[:-1])
+    return seg_mid, seg_vec
 
 
 def biot_savart(points, seg_mid, seg_vec, current):
@@ -77,10 +82,17 @@ def biot_savart(points, seg_mid, seg_vec, current):
           shapes (M, S, 3) and (M, S).
         * dividing by |R|^2 instead of |R|^3.
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 1: biot_savart")
+    points = np.atleast_2d(np.asarray(points, dtype=float))
+    seg_mid = np.asarray(seg_mid, dtype=float)
+    seg_vec = np.asarray(seg_vec, dtype=float)
+
+    R = points[:, None, :] - seg_mid[None, :, :]
+    dist = np.linalg.norm(R, axis=2)
+    dist = np.where(dist < 1e-12, np.inf, dist)
+    cross = np.cross(seg_vec[None, :, :], R)
+    return (C.MU0 * current / (4.0 * np.pi)) * np.sum(
+        cross / dist[:, :, None] ** 3, axis=1
+    )
 
 
 def coil_pair_field(points, coil: CoilPair = None, n_seg=400):
@@ -101,10 +113,14 @@ def coil_pair_field(points, coil: CoilPair = None, n_seg=400):
     CHECK  at the origin you should get (4/5)^1.5 * mu0 * N I / a = 79.6 mT for
     the baseline coil, pointing along +z.
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 1: coil_pair_field")
+    if coil is None:
+        coil = CoilPair()
+    points = np.atleast_2d(np.asarray(points, dtype=float))
+    total = np.zeros((points.shape[0], 3), dtype=float)
+    for zc in coil.centres:
+        seg_mid, seg_vec = loop_segments(coil.radius, zc, n_seg)
+        total += biot_savart(points, seg_mid, seg_vec, coil.ampere_turns)
+    return total
 
 
 def on_axis_loop_bz(z, radius, current, turns=1):
@@ -118,10 +134,8 @@ def on_axis_loop_bz(z, radius, current, turns=1):
     This is the reference your numerical field gets checked against, so it must
     NOT call biot_savart.
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 1: on_axis_loop_bz")
+    z = np.asarray(z, dtype=float)
+    return C.MU0 * turns * current * radius**2 / (2.0 * (radius**2 + z**2) ** 1.5)
 
 
 def on_axis_pair_bz(z, coil: CoilPair = None):
@@ -131,10 +145,14 @@ def on_axis_pair_bz(z, coil: CoilPair = None):
     on_axis_loop_bz(z - zb, ...), passing coil.radius, coil.current and
     coil.turns.  Superposition is legal because Maxwell's equations are linear.
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 1: on_axis_pair_bz")
+    if coil is None:
+        coil = CoilPair()
+    z = np.asarray(z, dtype=float)
+    za, zb = coil.centres
+    return (
+        on_axis_loop_bz(z - za, coil.radius, coil.current, coil.turns)
+        + on_axis_loop_bz(z - zb, coil.radius, coil.current, coil.turns)
+    )
 
 
 def uniformity(field_magnitudes, reference=None):
@@ -145,10 +163,10 @@ def uniformity(field_magnitudes, reference=None):
     so 5e-4 means "flat to 0.05 %".  If reference is None use the mean of the
     values.  Three lines: np.asarray, then .max(), .min(), and a divide.
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 1: uniformity")
+    vals = np.asarray(field_magnitudes, dtype=float)
+    if reference is None:
+        reference = np.mean(vals)
+    return float((vals.max() - vals.min()) / reference)
 
 
 def working_volume_points(half_width=0.050, n=7):
@@ -162,7 +180,6 @@ def working_volume_points(half_width=0.050, n=7):
            [MATLAB] meshgrid, but note indexing="ij" keeps the axis order sane.
         3. flatten each with .ravel() and np.stack them with axis=1.
     """
-    # >>>>>>>>>>>>>>>>>>>>  WRITE YOUR CODE HERE  <<<<<<<<<<<<<<<<<<<<
-    # Delete the one line below, then type the body in its place,
-    # indented exactly this far.  Follow the RECIPE above.  End with  return
-    raise NotImplementedError("Milestone 1: working_volume_points")
+    s = np.linspace(-half_width, half_width, n)
+    X, Y, Z = np.meshgrid(s, s, s, indexing="ij")
+    return np.stack([X.ravel(), Y.ravel(), Z.ravel()], axis=1)
